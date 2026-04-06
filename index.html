@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Inventory management dashboard — stock, units, and pricing in INR." />
+  <title>Inventory Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "sans-serif"]
+          },
+          colors: {
+            surface: {
+              DEFAULT: "#ffffff",
+              muted: "#f8fafc"
+            }
+          },
+          boxShadow: {
+            card: "0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)",
+            "card-hover": "0 10px 40px -10px rgb(15 23 42 / 0.12)"
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body
+  class="min-h-full bg-[#f8fafc] font-sans text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100"
+>
+  <!-- Toast -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed left-1/2 top-4 z-[100] -translate-x-1/2 -translate-y-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white opacity-0 shadow-lg transition-all duration-200 ease-out dark:bg-slate-100 dark:text-slate-900"
+  ></div>
+
+  <!-- Skip link -->
+  <a
+    href="#main-content"
+    class="absolute left-[-9999px] top-4 z-[200] rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow outline-none ring-2 ring-blue-400 ring-offset-2 transition focus:left-4 focus:top-4 dark:ring-offset-slate-950"
+  >
+    Skip to content
+  </a>
+
+  <!-- Navbar -->
+  <header
+    class="sticky top-0 z-40 border-b border-slate-200/90 bg-white/80 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80"
+  >
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/20 ring-1 ring-white/10 dark:ring-slate-700/50"
+          aria-hidden="true"
+        >
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"
+            />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <p class="truncate text-lg font-bold tracking-tight text-slate-900 dark:text-white">Inventory Dashboard</p>
+          <p class="hidden truncate text-xs text-slate-500 dark:text-slate-400 sm:block">
+            Stock, units &amp; pricing — production view
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        id="themeToggle"
+        class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm transition duration-200 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-offset-slate-950"
+        aria-label="Toggle dark mode"
+      >
+        <svg id="iconSun" class="h-4 w-4 dark:hidden" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+        </svg>
+        <svg id="iconMoon" class="hidden h-4 w-4 dark:block" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+        </svg>
+        <span class="hidden sm:inline">Theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content" class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Add Product -->
+    <section
+      class="mb-10 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:p-8"
+      aria-labelledby="add-heading"
+    >
+      <div class="mb-6 flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 id="add-heading" class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
+            Add product
+          </h2>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">All fields are required. Prices are stored in INR.</p>
+        </div>
+      </div>
+      <form id="inventoryForm" class="space-y-6" novalidate>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="space-y-2">
+            <label for="itemName" class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+              >Name</label
+            >
+            <input
+              type="text"
+              id="itemName"
+              name="itemName"
+              autocomplete="off"
+              placeholder="e.g. Basmati Rice"
+              required
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition duration-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-400 dark:focus:bg-slate-900"
+            />
+          </div>
+          <div class="space-y-2">
+            <label for="quantity" class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+              >Quantity</label
+            >
+            <input
+              type="number"
+              id="quantity"
+              name="quantity"
+              placeholder="e.g. 10"
+              min="0.01"
+              step="any"
+              required
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition duration-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:bg-slate-900"
+            />
+          </div>
+          <div class="space-y-2">
+            <label for="unit" class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Unit</label>
+            <select
+              id="unit"
+              name="unit"
+              required
+              class="w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm text-slate-900 transition duration-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:bg-slate-900"
+            >
+              <option value="" disabled selected>Select unit</option>
+              <option value="kg">kg</option>
+              <option value="number">number</option>
+            </select>
+          </div>
+          <div class="space-y-2">
+            <label for="price" class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+              >Price (₹)</label
+            >
+            <input
+              type="number"
+              id="price"
+              name="price"
+              step="0.01"
+              placeholder="e.g. 120"
+              min="0.01"
+              required
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition duration-200 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100 dark:focus:border-blue-400 dark:focus:bg-slate-900"
+            />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            id="submitBtn"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition duration-200 hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+          >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Add product
+          </button>
+          <button
+            type="button"
+            id="clearFormBtn"
+            class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition duration-200 hover:bg-slate-50 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-offset-slate-950"
+          >
+            Clear
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Products -->
+    <section aria-labelledby="products-heading">
+      <div class="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 id="products-heading" class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Products</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Edit on the card, then save with Update.</p>
+        </div>
+      </div>
+
+      <div
+        id="productsLoading"
+        class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-16 text-slate-500 shadow-card dark:border-slate-700 dark:bg-slate-900"
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <div
+          class="h-9 w-9 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600 dark:border-slate-600 dark:border-t-blue-400"
+          aria-hidden="true"
+        ></div>
+        <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Loading products…</p>
+      </div>
+
+      <div
+        id="inventoryGrid"
+        class="hidden grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
+        role="list"
+        aria-label="Product list"
+      ></div>
+
+      <div
+        id="emptyState"
+        class="hidden rounded-2xl border border-dashed border-slate-200 bg-white py-16 text-center shadow-card dark:border-slate-700 dark:bg-slate-900"
+        role="status"
+      >
+        <div
+          class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+          aria-hidden="true"
+        >
+          <svg class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0l-3-3m3 3l3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+          </svg>
+        </div>
+        <p class="text-base font-semibold text-slate-800 dark:text-slate-100">No products found</p>
+        <p class="mt-2 max-w-sm mx-auto text-sm text-slate-500 dark:text-slate-400">Add a product using the form above to see it listed here.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var form = document.getElementById("inventoryForm");
+      var itemNameInput = document.getElementById("itemName");
+      var quantityInput = document.getElementById("quantity");
+      var unitSelect = document.getElementById("unit");
+      var priceInput = document.getElementById("price");
+      var submitBtn = document.getElementById("submitBtn");
+      var clearFormBtn = document.getElementById("clearFormBtn");
+      var inventoryGrid = document.getElementById("inventoryGrid");
+      var productsLoading = document.getElementById("productsLoading");
+      var emptyState = document.getElementById("emptyState");
+      var toastEl = document.getElementById("toast");
+      var themeToggle = document.getElementById("themeToggle");
+
+      var toastTimer = null;
+      var apiBusy = false;
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove("opacity-0", "-translate-y-2");
+        toastEl.classList.add("opacity-100", "translate-y-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove("opacity-100", "translate-y-0");
+          toastEl.classList.add("opacity-0", "-translate-y-2");
+        }, 2800);
+      }
+
+      function setApiBusy(busy) {
+        apiBusy = busy;
+        submitBtn.disabled = busy;
+        submitBtn.setAttribute("aria-busy", busy ? "true" : "false");
+        clearFormBtn.disabled = busy;
+        inventoryGrid.querySelectorAll(".btn-update, .btn-delete").forEach(function (btn) {
+          btn.disabled = busy;
+        });
+      }
+
+      function setLoading(isLoading) {
+        productsLoading.classList.toggle("hidden", !isLoading);
+        if (isLoading) {
+          inventoryGrid.classList.add("hidden");
+          emptyState.classList.add("hidden");
+        }
+      }
+
+      function unitLabelForDisplay(unit) {
+        return unit === "kg" ? "kg" : "item";
+      }
+
+      function formatQtyWithUnit(qty, unit) {
+        return Number(qty) + " " + unitLabelForDisplay(unit);
+      }
+
+      function formatPriceInrPerUnit(price, unit) {
+        var p = Number(price);
+        var decimals = p % 1 === 0 ? 0 : 2;
+        return "₹" + p.toFixed(decimals) + "/" + unitLabelForDisplay(unit);
+      }
+
+      function getStatus(quantity) {
+        if (quantity < 5) {
+          return {
+            cardRing:
+              " border-rose-100 bg-gradient-to-b from-white to-rose-50/50 dark:border-rose-900/50 dark:from-slate-900 dark:to-rose-950/30",
+            badgeClass:
+              "inline-flex shrink-0 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-800 ring-1 ring-inset ring-rose-100 dark:bg-rose-950/80 dark:text-rose-200 dark:ring-rose-900/50",
+            badgeText: "Low Stock"
+          };
+        }
+        return {
+          cardRing: " border-slate-200/90 dark:border-slate-700",
+          badgeClass:
+            "inline-flex shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-950/80 dark:text-emerald-200 dark:ring-emerald-900/50",
+          badgeText: "In Stock"
+        };
+      }
+
+      var inputClass =
+        "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-blue-400";
+      var selectClass =
+        "w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus-visible:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-blue-400";
+
+      function createCard(product) {
+        var status = getStatus(Number(product.quantity));
+        var card = document.createElement("article");
+        card.setAttribute("role", "listitem");
+        card.className =
+          "product-card group rounded-2xl border bg-white p-5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover dark:bg-slate-900" +
+          status.cardRing;
+        card.dataset.id = product._id;
+        card.dataset.name = product.name;
+
+        var head = document.createElement("div");
+        head.className = "mb-4 flex items-start justify-between gap-3";
+
+        var title = document.createElement("h3");
+        title.className = "text-base font-bold leading-snug text-slate-900 dark:text-slate-50";
+        title.textContent = product.name;
+
+        var badge = document.createElement("span");
+        badge.className = status.badgeClass;
+        badge.textContent = status.badgeText;
+
+        head.appendChild(title);
+        head.appendChild(badge);
+
+        var summary = document.createElement("div");
+        summary.className =
+          "mb-5 space-y-1 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600 ring-1 ring-slate-100 dark:bg-slate-800/60 dark:text-slate-300 dark:ring-slate-700";
+        var lineQty = document.createElement("p");
+        lineQty.className = "font-medium text-slate-800 dark:text-slate-100";
+        lineQty.appendChild(document.createTextNode("Quantity · " + formatQtyWithUnit(product.quantity, product.unit)));
+        var linePrice = document.createElement("p");
+        linePrice.className = "font-semibold text-slate-800 dark:text-slate-100";
+        linePrice.appendChild(
+          document.createTextNode("Price · " + formatPriceInrPerUnit(product.price, product.unit))
+        );
+        summary.appendChild(lineQty);
+        summary.appendChild(linePrice);
+
+        var fields = document.createElement("div");
+        fields.className = "grid grid-cols-2 gap-3";
+
+        var qtyWrap = document.createElement("div");
+        qtyWrap.className = "flex flex-col gap-1.5";
+        var qtyLabel = document.createElement("label");
+        qtyLabel.className = "text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
+        qtyLabel.htmlFor = "qty-" + product._id;
+        qtyLabel.textContent = "Qty";
+        var qtyInput = document.createElement("input");
+        qtyInput.type = "number";
+        qtyInput.id = "qty-" + product._id;
+        qtyInput.min = "0.01";
+        qtyInput.step = "any";
+        qtyInput.placeholder = "Quantity";
+        qtyInput.value = String(product.quantity);
+        qtyInput.className = inputClass;
+        qtyWrap.appendChild(qtyLabel);
+        qtyWrap.appendChild(qtyInput);
+
+        var unitWrap = document.createElement("div");
+        unitWrap.className = "flex flex-col gap-1.5";
+        var unitLabel = document.createElement("label");
+        unitLabel.className = "text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
+        unitLabel.htmlFor = "unit-" + product._id;
+        unitLabel.textContent = "Unit";
+        var unitSel = document.createElement("select");
+        unitSel.id = "unit-" + product._id;
+        unitSel.className = selectClass;
+        [["kg", "kg"], ["number", "number"]].forEach(function (opt) {
+          var o = document.createElement("option");
+          o.value = opt[0];
+          o.textContent = opt[1];
+          unitSel.appendChild(o);
+        });
+        unitSel.value = product.unit === "number" ? "number" : "kg";
+        unitWrap.appendChild(unitLabel);
+        unitWrap.appendChild(unitSel);
+
+        var priceWrap = document.createElement("div");
+        priceWrap.className = "col-span-2 flex flex-col gap-1.5";
+        var priceLabel = document.createElement("label");
+        priceLabel.className = "text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
+        priceLabel.htmlFor = "price-" + product._id;
+        priceLabel.textContent = "Price (₹)";
+        var priceIn = document.createElement("input");
+        priceIn.type = "number";
+        priceIn.id = "price-" + product._id;
+        priceIn.min = "0.01";
+        priceIn.step = "0.01";
+        priceIn.placeholder = "INR";
+        priceIn.value = String(product.price);
+        priceIn.className = inputClass;
+        priceWrap.appendChild(priceLabel);
+        priceWrap.appendChild(priceIn);
+
+        fields.appendChild(qtyWrap);
+        fields.appendChild(unitWrap);
+        fields.appendChild(priceWrap);
+
+        var actions = document.createElement("div");
+        actions.className = "mt-5 flex gap-2";
+
+        var btnUpdate = document.createElement("button");
+        btnUpdate.type = "button";
+        btnUpdate.className =
+          "btn-update flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition duration-200 hover:bg-blue-700 hover:shadow-lg active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950";
+        btnUpdate.innerHTML =
+          '<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg><span>Update</span>';
+
+        var btnDelete = document.createElement("button");
+        btnDelete.type = "button";
+        btnDelete.className =
+          "btn-delete flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white shadow-md shadow-red-600/20 transition duration-200 hover:bg-red-700 hover:shadow-lg active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950";
+        btnDelete.innerHTML =
+          '<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg><span>Delete</span>';
+
+        actions.appendChild(btnUpdate);
+        actions.appendChild(btnDelete);
+
+        card.appendChild(head);
+        card.appendChild(summary);
+        card.appendChild(fields);
+        card.appendChild(actions);
+
+        return card;
+      }
+
+      async function loadProducts() {
+        setLoading(true);
+        setApiBusy(true);
+        try {
+          var response = await fetch("/products");
+          if (!response.ok) {
+            throw new Error("Failed to load products");
+          }
+
+          var products = await response.json();
+          inventoryGrid.innerHTML = "";
+
+          if (!products.length) {
+            inventoryGrid.classList.add("hidden");
+            emptyState.classList.remove("hidden");
+            return;
+          }
+
+          emptyState.classList.add("hidden");
+          inventoryGrid.classList.remove("hidden");
+
+          products.forEach(function (product) {
+            inventoryGrid.appendChild(createCard(product));
+          });
+        } catch (error) {
+          console.error(error);
+          showToast("Could not load products.");
+          inventoryGrid.innerHTML = "";
+          inventoryGrid.classList.add("hidden");
+          emptyState.classList.add("hidden");
+        } finally {
+          setLoading(false);
+          setApiBusy(false);
+        }
+      }
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (apiBusy) return;
+
+        var name = itemNameInput.value.trim();
+        var quantity = Number(quantityInput.value);
+        var unit = unitSelect.value;
+        var price = Number(priceInput.value);
+
+        if (!name || !unit || Number.isNaN(quantity) || Number.isNaN(price)) {
+          return;
+        }
+
+        var payload = { name: name, quantity: quantity, unit: unit, price: price };
+
+        setApiBusy(true);
+        try {
+          var response = await fetch("/add", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error("Request failed");
+          }
+
+          form.reset();
+          itemNameInput.focus();
+          showToast("Product added successfully");
+          await loadProducts();
+        } catch (error) {
+          console.error(error);
+          showToast("Could not add product.");
+          setApiBusy(false);
+        }
+      });
+
+      clearFormBtn.addEventListener("click", function () {
+        if (apiBusy) return;
+        form.reset();
+        itemNameInput.focus();
+      });
+
+      inventoryGrid.addEventListener("click", async function (event) {
+        var target = event.target;
+        if (!(target instanceof HTMLButtonElement)) {
+          return;
+        }
+
+        var card = target.closest(".product-card");
+        if (!card) {
+          return;
+        }
+
+        var productId = card.dataset.id;
+        var productName = card.dataset.name || "";
+        if (!productId) {
+          return;
+        }
+
+        if (target.classList.contains("btn-delete")) {
+          if (apiBusy) return;
+          setApiBusy(true);
+          try {
+            var delRes = await fetch("/delete/" + productId, { method: "DELETE" });
+            if (!delRes.ok) {
+              throw new Error("Delete failed");
+            }
+            showToast("Deleted successfully");
+            await loadProducts();
+          } catch (error) {
+            console.error(error);
+            showToast("Could not delete.");
+            setApiBusy(false);
+          }
+          return;
+        }
+
+        if (target.classList.contains("btn-update")) {
+          if (apiBusy) return;
+          var qtyInput = card.querySelector('input[id^="qty-"]');
+          var unitSel = card.querySelector("select");
+          var priceIn = card.querySelector('input[id^="price-"]');
+
+          var quantity = Number(qtyInput && qtyInput.value);
+          var unit = unitSel ? unitSel.value : "";
+          var price = Number(priceIn && priceIn.value);
+
+          if (!productName || !unit || Number.isNaN(quantity) || Number.isNaN(price)) {
+            showToast("Please check all fields.");
+            return;
+          }
+
+          var updatePayload = {
+            name: productName,
+            quantity: quantity,
+            unit: unit,
+            price: price
+          };
+
+          setApiBusy(true);
+          try {
+            var putRes = await fetch("/update/" + productId, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(updatePayload)
+            });
+
+            if (!putRes.ok) {
+              throw new Error("Update failed");
+            }
+
+            showToast("Updated successfully");
+            await loadProducts();
+          } catch (error) {
+            console.error(error);
+            showToast("Could not update.");
+            setApiBusy(false);
+          }
+        }
+      });
+
+      function initTheme() {
+        var stored = localStorage.getItem("theme");
+        if (stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        } else {
+          document.documentElement.classList.remove("dark");
+        }
+      }
+
+      themeToggle.addEventListener("click", function () {
+        document.documentElement.classList.toggle("dark");
+        localStorage.setItem("theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
+      });
+
+      initTheme();
+      loadProducts();
+    })();
+  </script>
+</body>
+</html>
